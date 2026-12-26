@@ -188,6 +188,8 @@ def test_watchdog_gpu_lease_is_exclusive_and_syncs(tmp_path: Path) -> None:
 
 
 def test_representative_fixture_reaches_requested_size() -> None:
+    if not (ROOT / "data/raw/manifest.json").is_file():
+        pytest.skip("Full MIPR dataset not downloaded under data/raw; run scripts/prepare/download_mipr.py first.")
     qids = download_mipr.select_representative_qids(ROOT / "data/raw", target_size=80)
     assert len(qids) == 80
     assert len(set(qids)) == 80

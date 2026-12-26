@@ -139,7 +139,7 @@ local_vllm:
 
 # Default inference risk control: Two-tier early-stopping (thresholds calibrated strictly on dev)
 gating:
-  mode_margin_threshold: 0.25
+  mode_margin_threshold: 0.20  # Dev-calibrated frozen threshold (see results/gating/)
   edit_prob_threshold: 0.55
   lock_prob_threshold: 0.45
   k3_majority_min: 2

@@ -33,6 +33,8 @@ def samples():
 
 @pytest.fixture(scope="module")
 def full():
+    if not (DATA / "raw" / "manifest.json").is_file():
+        pytest.skip("Full MIPR dataset not downloaded under data/raw; run scripts/prepare/download_mipr.py first.")
     return load_mipr_dataset(DATA / "raw", check_manifest=True)
 
 

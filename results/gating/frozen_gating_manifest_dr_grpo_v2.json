@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "config": {
+    "mode_margin_threshold": 0.2,
+    "edit_prob_threshold": 0.55,
+    "lock_prob_threshold": 0.45,
+    "k3_majority_min": 2,
+    "enable_two_tier_k3": true
+  },
+  "calibration": {
+    "mode_margin_threshold": 0.2,
+    "enable_two_tier_k3": 1.0,
+    "action_coverage": 89.01515151515152,
+    "edit_coverage": 39.39393939393939,
+    "lock_coverage": 49.621212121212125,
+    "safety_risk_on_acted": 10.638297872340425,
+    "quality_risk_on_acted": 16.80851063829787,
+    "fallback_rate": 0.0,
+    "overall_ndcg@10": 62.1765742100667,
+    "overall_degradation_rate": 5.761316872427984,
+    "mean_k_samples": 1.1818181818181819
+  }
+}

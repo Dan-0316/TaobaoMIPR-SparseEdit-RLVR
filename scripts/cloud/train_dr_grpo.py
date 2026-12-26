@@ -750,16 +750,13 @@ def main() -> None:
                     -1, chunk_targets.unsqueeze(-1)
                 ).squeeze(-1)
                 del pol_logits
-                # Pure on-policy 1-step update: weights match rollout policy, so old_lp == pol_lp.detach().
-                old_lp = pol_lp.detach()
+                # Pure 1-step on-policy Dr.GRPO (mu=1): rollout and policy weights match, so no multi-epoch PPO clip applies.
                 chunk_ref_lp = ref_lp_all[pol_start:pol_end]
                 chunk_valid_mask = torch.cat(valid_masks[pol_start:pol_end], dim=0)
-                ratio = torch.exp((pol_lp - old_lp).clamp(-20.0, 20.0))
-                clipped_ratio = torch.clamp(ratio, 1.0 - clip_eps, 1.0 + clip_eps)
                 chunk_adv = torch.tensor(
                     advs[pol_start:pol_end], dtype=torch.float32, device=pol_lp.device
                 ).unsqueeze(1)
-                surrogate = torch.minimum(ratio * chunk_adv, clipped_ratio * chunk_adv)
+                surrogate = pol_lp * chunk_adv
                 kl_chunk = compute_schulman_k3_kl(pol_lp, chunk_ref_lp, chunk_valid_mask, fixed_len_norm)
                 pg_chunk = -(surrogate * chunk_valid_mask).sum() / fixed_len_norm
                 # Accumulate across chunks and grad_accum_queries; identical to pol_chunk_size=1.

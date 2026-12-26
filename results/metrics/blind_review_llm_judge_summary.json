@@ -1,0 +1,65 @@
+{
+  "left_name": "muse30b_bf16_stage4_dr_grpo_v2",
+  "right_name": "official_8b_reranker",
+  "rated_count": 80,
+  "outcomes": {
+    "official_8b_reranker": 22,
+    "muse30b_bf16_stage4_dr_grpo_v2": 53,
+    "TIE": 5
+  },
+  "right_win_rate": 27.500000000000004,
+  "left_win_rate": 66.25,
+  "tie_rate": 6.25,
+  "by_stratum": {
+    "all_l1_unseen": {
+      "official_8b_reranker": 6,
+      "muse30b_bf16_stage4_dr_grpo_v2": 10
+    },
+    "top1_n2": {
+      "muse30b_bf16_stage4_dr_grpo_v2": 14,
+      "official_8b_reranker": 2
+    },
+    "deictic": {
+      "TIE": 2,
+      "muse30b_bf16_stage4_dr_grpo_v2": 6,
+      "official_8b_reranker": 8
+    },
+    "multi_category_l1": {
+      "muse30b_bf16_stage4_dr_grpo_v2": 12,
+      "official_8b_reranker": 4
+    },
+    "other": {
+      "muse30b_bf16_stage4_dr_grpo_v2": 11,
+      "official_8b_reranker": 2,
+      "TIE": 3
+    }
+  },
+  "cross_check_n": 25,
+  "inter_rater_agreement_pct": 96.0,
+  "cohens_kappa": 0.9273,
+  "mipr_label_agreement_pct": 80.56,
+  "mipr_comparable_n": 36,
+  "judge_type": "Blind Multimodal LLM-as-a-Judge (Gemini Neon XHigh, visual query image + blind A/B Top-5)",
+  "cross_check_protocol": "25-item independent position-swapped A/B re-evaluation (B001..B025)",
+  "raw_slot_distribution": {
+    "B": 36,
+    "TIE": 5,
+    "A": 39
+  },
+  "diff_top1_subset": {
+    "n": 56,
+    "outcomes": {
+      "official_8b_reranker": 13,
+      "muse30b_bf16_stage4_dr_grpo_v2": 41,
+      "TIE": 2
+    }
+  },
+  "high_confidence_subset": {
+    "n": 45,
+    "outcomes": {
+      "official_8b_reranker": 10,
+      "muse30b_bf16_stage4_dr_grpo_v2": 34,
+      "TIE": 1
+    }
+  }
+}

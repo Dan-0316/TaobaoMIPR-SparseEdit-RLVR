@@ -78,6 +78,8 @@ def test_gating_manifest_roundtrip(tmp_path: Path) -> None:
 
 
 def test_full_test_seen_unseen_exact_counts():
+    if not (DATA / "raw" / "manifest.json").is_file():
+        pytest.skip("Full MIPR dataset not downloaded under data/raw; run scripts/prepare/download_mipr.py first.")
     full = load_mipr_dataset(DATA / "raw", check_manifest=True)
     split = make_split(full, seed=42)
     subsets = classify_seen_unseen_subsets(full, split, partition="test", top_k=20)
