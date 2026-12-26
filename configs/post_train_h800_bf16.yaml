@@ -1,0 +1,145 @@
+# TaobaoMIPR H800-80G Native BF16 LoRA Configuration (Part 1-5 Final Consensus)
+# Matched directly to NVIDIA H800 80GB Hopper: zero 4-bit quantization loss, native BF16 LoRA.
+# Zero external APIs. Zero external GBDT routers.
+
+data_dir: data/raw
+images_dir: data/images
+work_dir: artifacts/post_train_data
+output_dir: artifacts/post_train_runs
+seed: 42
+top_k: 20
+
+vision:
+  candidate_images_top_k: 0
+  max_image_side: 768
+  allow_think: false
+  max_think_tokens: 64
+
+# H800-80G Native BF16 Arena finalists (no 4-bit quantization loss)
+arena:
+  primary_finalists:
+    - name: qwen3_8_27b
+      model_id: Qwen/Qwen3.8-27B
+      qlora_4bit: false
+      notes: "27B dense VLM (51.77GB), H800-80G native BF16 LoRA, strong Chinese Taobao affinity"
+    - name: muse_glimmer_30b
+      model_id: meta-models/Muse-Glimmer-1.5-30B
+      qlora_4bit: false
+      notes: "29.6B dense VLM (55.49GB), H800-80G native BF16 LoRA"
+  optional_probes:
+    - name: gemma4_12b_fallback
+      model_id: google/gemma-4-12B-it
+      qlora_4bit: false
+
+# Active backbone (locked to H800 BF16 Arena winner: Muse-Glimmer-1.5-30B)
+model:
+  base_model: meta-models/Muse-Glimmer-1.5-30B
+  dtype: bfloat16
+  max_seq_len: 4096
+  qlora_4bit: false
+
+# Multimodal BF16 LoRA + BF16 Projector (Vision Encoder frozen in BF16)
+lora:
+  freeze_vision_encoder: true
+  train_projector_bf16: true
+  unfreeze_vision_last_n: 0
+  llm_target_modules: "all-linear"
+  stage1_r: 16
+  stage1_alpha: 32
+  stage2_r: 16
+  stage2_alpha: 32
+  dropout: 0.05
+  stage1_mode: "merge"        # Native BF16 exact merge + export stage1_merged_base for Stage 2/DPO/RL/eval
+  stage1_lr: 1.5e-4
+  stage2_lr: 1.0e-4
+  rft_lr: 3.0e-5
+  stage1_epochs: 1
+  stage2_epochs: 2
+  rft_epochs: 1
+  warmup_steps: 10
+  lr_scheduler_type: "cosine"
+  per_device_train_batch_size: 1
+  per_device_eval_batch_size: 1
+  gradient_accumulation_steps: 16
+  dataloader_num_workers: 4
+  dataloader_prefetch_factor: 2
+  save_steps: 50
+  eval_steps: 100
+  save_total_limit: 3
+
+reward:
+  invalid_penalty: -1.0
+  safety_penalty: -0.35
+  ndcg_weight: 0.6666666667
+  scr_weight: 0.3333333333
+  edit_cost_lambda: 0.02
+
+# Offline BF16 LoRA-DPO (shared BF16 base + frozen Stage 2 `ref` adapter -> zero extra base VRAM)
+dpo:
+  beta: 0.1
+  loss_type: ["sigmoid", "sft"]    # RPO/NLL anchor prevents chosen/rejected probability collapse
+  loss_weights: [1.0, 0.1]
+  ld_alpha: 0.5                    # Length-Desensitized DPO removes 7-tok K vs 25-tok E length bias
+  learning_rate: 5.0e-5
+  warmup_steps: 20
+  lr_scheduler_type: "cosine"
+  num_train_epochs: 1
+  per_device_train_batch_size: 2   # Verified by 2-step longest-pair probe: 70.11GB peak reserved (<75GB), 11.65s/micro
+  gradient_accumulation_steps: 8
+  dataloader_num_workers: 4
+  dataloader_prefetch_factor: 2
+  precompute_ref_log_probs: false  # TRL 1.20.0 disallows precompute_ref_log_probs=true for vision datasets
+  use_disable_adapter_ref: true
+  max_length: 4096
+  max_prompt_length: 3968
+
+# Online RLVR Phase 2: Dr.GRPO + Zero-Variance Group Filtering
+dr_grpo:
+  group_size: 4
+  grad_accum_queries: 4
+  ref_chunk_size: 4
+  pol_chunk_size: 2
+  probe_batch_size: 4
+  probe_every_updates: 15
+  filter_zero_variance: true
+  fixed_length_norm: 32
+  kl_coef: 0.04
+  clip_eps: 0.2
+  anchor_kl_ratio: 0.25
+  learning_rate: 1.5e-5
+  min_lr: 1.5e-6
+  warmup_updates: 5
+  max_updates: 64
+  max_queries: 500
+  max_steps: 500
+  temperature: 0.7
+  max_new_tokens: 48
+  stop_max_keep_rate: 0.75
+  stop_min_edit_rate: 0.05
+  stop_max_degradation_rate: 13.0   # Calibrated against RFT 528-dev baseline (7.82%) + probe[:64] variance margin
+  stop_max_nrfr: 68.0               # Calibrated against RFT 528-dev baseline (53.03%) + 15pp collapse margin
+
+local_vllm:
+  base_url: http://127.0.0.1:8000/v1
+  model_name: meta-models/Muse-Glimmer-1.5-30B
+  chat_template_kwargs:
+    reasoning_effort: low
+  temperature_pass1: 0.0
+  temperature_k3: 0.6
+  max_tokens_action_only: 48
+  max_tokens_with_think: 128
+  timeout_sec: 90
+  warmup_calls: 3
+
+gating:
+  mode_margin_threshold: 0.25
+  edit_prob_threshold: 0.55
+  lock_prob_threshold: 0.45
+  k3_majority_min: 2
+  enable_two_tier_k3: true
+
+visual_probe:
+  probe_size: 64
+  condition: "blank"
+  max_nrfr_alert: 35.0
+  min_vrg_alert: 0.5

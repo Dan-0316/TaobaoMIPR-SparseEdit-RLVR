@@ -1,0 +1,37 @@
+{
+  "source": {
+    "dataset": "leequeue/MIPR",
+    "selection": "representative_real_subset_with_shared_image_groups",
+    "parent_manifest_files": {
+      "mipr_query.jsonl": "1ce3484718539e52da2a57160d2f908370f4c2c7296884b662fe7ec6874e78d3",
+      "mipr_corpus.jsonl": "6685fc3b4510042d233e09c43968d7d564c828a8dca713dc98728e6aab2837ff",
+      "mipr_annotation.jsonl": "2323d38e462285cb30b3c9bb70ae4b459909ec713f9a6167624f59820f0596e8",
+      "qwen3_vl_embedding_8b_top50.json": "16b4179cae3843961ed118308a3965256e4ac099e2c048e091daeed3a065b293",
+      "qwen3_vl_reranker_8b_top50.json": "f6d4255d98e8105b4ce9d405050bb6a8681b42148a018f8ecb427777c4a2a995"
+    }
+  },
+  "num_queries": 80,
+  "num_corpus_items": 8042,
+  "files": {
+    "mipr_query.jsonl": {
+      "bytes": 6632,
+      "sha256": "6dac0f8fa3f1e1acec7c8a17c425e6b3d25138ca24165d83dfd021b6078ce5f1"
+    },
+    "mipr_corpus.jsonl": {
+      "bytes": 1902812,
+      "sha256": "678a33379ce98f9e88f80cf81fc98f9fb76c192031ac42774f45e80bb93a574d"
+    },
+    "mipr_annotation.jsonl": {
+      "bytes": 542496,
+      "sha256": "77422b2aae1a7c37c2366ee8ff9a1cd2443eccbe72fc128bf668ce65544fb65e"
+    },
+    "qwen3_vl_embedding_8b_top50.json": {
+      "bytes": 331759,
+      "sha256": "f14ff95b8463108e36c7ceaee86ff36ec425746aeef60075fcb8691e5c7fabea"
+    },
+    "qwen3_vl_reranker_8b_top50.json": {
+      "bytes": 331779,
+      "sha256": "89d5ac69f9d80df89aa12d17976c829bc8c78d306c785e8ca80677c7b7153fa7"
+    }
+  }
+}
