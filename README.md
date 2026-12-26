@@ -1,11 +1,12 @@
 # TaobaoMIPR-SparseEdit-RLVR
 
-> **基于开源 30B VLM（`Muse-Glimmer-1.5-30B`）三态稀疏编辑（`K/L/E`）+ 50:50 梯度平衡 Dr.GRPO（RLVR）与无外挂 Test-Time 自一致门控的淘宝多模态商品重排** — 仅重排 Top-20 候选即在冻结测试集达 **`nDCG@10 = 64.67`**（超官方 8B Top-100 **`+2.85`**）、头部反降率压低至 **`4.89%`**（**`3.15×`** 更安全）、单并发 P95 延迟降低 **`-38.5%`**（`1600 → 984 ms`）。
+> **基于第三方通用开源 VLM（`Muse-Glimmer-1.5-30B`）三态稀疏编辑（`K/L/E`）+ 50:50 梯度平衡 Dr.GRPO（RLVR）与无外挂 Test-Time 自一致门控的淘宝多模态商品重排** — 仅受限重排 **Top-20** 候选即在冻结测试集达 **`nDCG@10 = 64.67`**（超越全量 **Top-100** 官方专精重排基线 **`+2.85`**、超越同底座 Zero-Shot **`+1.47`**）、头部反降率压低至 **`4.89%`**（**`3.15×`** 更安全）、单并发 P95 延迟降低 **`-38.5%`**（`1600 → 984 ms`）。
 
-面向淘宝真实中文多模态导购基准 [MIPR](https://arxiv.org/abs/2611.22509) 的纯开源 VLM 后训练项目：不调用外部商业 API，也不外挂 GBDT 路由器，使用单个 30B 开源多模态模型完成 **Top-20 三态稀疏改榜** 与 **内生二级早停风控**。
+面向淘宝真实中文多模态导购基准 [MIPR](https://arxiv.org/abs/2611.22509) 的纯开源 VLM 后训练项目：不调用外部商业 API，也不外挂 GBDT 路由器。我们特意选用**独立于阿里/淘宝/Qwen 生态的第三方通用开源视觉语言模型**（非检索重排特训模型，无同源电商体系的数据或领域模式偏置），在**仅可见 Embedding Top-20 候选**（对照官方专精重排基线可访问**全量 Top-100** 且逐条看候选商品图）的严格约束下，单次前向完成 **Top-20 三态稀疏改榜** 与 **内生二级早停风控**。
 
 - **完整技术手册（推荐阅读）**：[docs/TECHNICAL_REPORT.md](docs/TECHNICAL_REPORT.md)
 - **离线 PDF 报告**：[docs/TaobaoMIPR_纯开源多模态后训练实验报告.pdf](docs/TaobaoMIPR_纯开源多模态后训练实验报告.pdf)
+- **预训练 LoRA 权重（`v1.0.0`）**：[GitHub Releases · v1.0.0](https://github.com/Dan-0316/TaobaoMIPR-SparseEdit-RLVR/releases/tag/v1.0.0)
 
 ![Frozen Test 主结果对比](docs/figures/fig1_main_test_results.png)
 
@@ -13,7 +14,7 @@
 
 ## 核心亮点（和常规重排有什么不同？）
 
-1. **三态硬绑定稀疏改榜（`K / L / E`）**：把全列表重写替换为 1-token 模式标签 + 最多升 5 降 3 的稀疏编辑。`L` 模式通过确定性执行器物理锁死第 1 名，直接针对官方 8B 精排 `18.18%` 的头部反降痛点，训练后格式非法率为 `0.00%`。
+1. **三态硬绑定稀疏改榜（`K / L / E`）**：把全列表重写替换为 1-token 模式标签 + 最多升 5 降 3 的稀疏编辑。`L` 模式通过确定性执行器物理锁死第 1 名，直接针对官方专精重排基线 `18.18%` 的头部反降痛点，训练后格式非法率为 `0.00%`。
 2. **池外对比热身（A-lite）**：利用 Top-20 之外的 44.7 万标注构造 3,570 个 2–4 件同叶子类目微对比包做 Stage 1 热身并无损合并，既盘活池外强负例，又不污染 Stage 2 的真实 Top-20 分布。
 3. **过滤后 50:50 梯度硬平衡 Dr.GRPO**：解决了在线 RL 中零方差组过滤导致安全锚点被大量跳过、有效梯度向激进改榜偏移的问题；在每步更新中强制保留 `2 安全锚点 + 2 难题`，把 Dev 反降率从 `12.76%` 压低到 `5.76%`。
 4. **无外挂路由器的二级早停推理**：直接读取 1-token `<mode>` 概率差（margin），高置信单次放行，边界题复用前缀 KV Cache 做 `K=3` Top-1 共识投票（平均仅 `1.15–1.18×` 采样），彻底省掉外挂小模型路由链路。
@@ -25,16 +26,67 @@
 | 模型（Frozen Test, `n=528`, `c=1`） | nDCG@10 `↑` | L1@1 `↑` | SCR@10 `↑` | Top1_N2 `↓` | 头部反降率 `↓` | P50 / P95 `↓` | All-L1-Unseen `↑` |
 |---|---:|---:|---:|---:|---:|---|---:|
 | Embedding Top-20 | 51.81 | 50.38% | 63.36 | 20.64% | 0.00% | — | 61.09 |
-| 官方 8B Reranker（Top-100） | 61.82 | 61.55% | 72.92 | 17.23% | 15.41% | — | 71.41 |
-| Muse-30B Zero-Shot | 63.20 | 64.77% | 68.89 | 16.10% | 0.75% | 875 / 1600 ms | 72.10 |
+| 官方重排基线（专精重排，Top-100） | 61.82 | 61.55% | 72.92 | 17.23% | 15.41% | — | 71.41 |
+| Muse-30B Zero-Shot（第三方通用，Top-20） | 63.20 | 64.77% | 68.89 | 16.10% | 0.75% | 875 / 1600 ms | 72.10 |
 | **Stage 2.5 RFT（Ours, Top-20）** | 64.65 | **68.56%** | 69.22 | 11.55% | 6.02% | **634** / 993 ms | **72.06** |
 | **Stage 4 Dr.GRPO（Ours, Top-20）** | **64.67** | 67.99% | **69.31** | **10.80%** | **4.89%** | 635 / **984 ms** | 71.60 |
 
+- **严格受限条件下的对照说明**：官方重排基线为面向检索重排特训的同源（Qwen 生态）Cross-Encoder 模型，评测时可访问**全量 Top-100** 候选并逐条编码候选商品图；本项目底座为**第三方通用开源 VLM（与阿里/淘宝/Qwen 生态完全独立，无同源领域偏置）**，仅在**初始 Top-20** 内看查询图 + 商品文本即可在 `nDCG@10`、首坑命中率与安全性上全面胜出，且相对同底座 Zero-Shot 仍实现 **`+1.47` nDCG@10**、**`-5.30%` Top1_N2** 与 **`-38.5%` P95 延迟**的纯后训练净增益。
 - **泛化与视觉验证**：训练未见新品组 `All-L1-Unseen (n=159)` 达 `71.60–72.06`；查询图错配扰动 `VRG = +5.01 / +5.28`（指代题 `+5.68 / +5.70`）；5 种子短序号置换均值 `64.47 ± 0.13` / `64.15 ± 0.23`。
-- **80 题双盲多模态评测**（`Dr.GRPO` Top-20 vs `官方 8B` Top-100，`Gemini Neon XHigh`）：全量胜率 **`66.25%`**（53 胜 / 22 负 / 5 平），Top-1 分歧子集胜率 **`73.21%`**，原榜首 N2 陷阱组胜率 **`87.5%`**；25 题 A/B 反序复核一致率 **`96.0%`**（$\kappa = 0.9273$），与淘宝人工 MIPR 标注吻合 **`80.56%`**。
+- **80 题双盲多模态评测**（`Dr.GRPO` Top-20 vs `官方重排基线` Top-100，`Gemini Neon XHigh`）：全量胜率 **`66.25%`**（53 胜 / 22 负 / 5 平），Top-1 分歧子集胜率 **`73.21%`**，原榜首 N2 陷阱组胜率 **`87.5%`**；25 题 A/B 反序复核一致率 **`96.0%`**（$\kappa = 0.9273$），与淘宝人工 MIPR 标注吻合 **`80.56%`**。
 - **训练算力**：单卡 **NVIDIA H800-80G** 原生 BF16 LoRA，全流程四阶段（A-lite → SFT → RFT → Balanced Dr.GRPO）合计约 **5.7 小时**，峰值显存 `65–72 GB`。
 
 ![质量与安全帕累托前沿](docs/figures/fig2_pareto_frontier.png)
+
+---
+
+## 预训练权重下载（GitHub Releases `v1.0.0`）
+
+完整可复现的 BF16 LoRA（含 `Projector` 全量 BF16 权重）归档包已发布在 **[GitHub Releases `v1.0.0`](https://github.com/Dan-0316/TaobaoMIPR-SparseEdit-RLVR/releases/tag/v1.0.0)**。由于本项目采用“两阶段解耦 LoRA”架构（先做 Stage 1 池外对比热身并无损合并，再在合并基座上叠加 Stage 2 / Stage 4 动作适配器），复用任意终版模型前请务必先下载 **Stage 1 前置权重**：
+
+| 归档文件名 | 角色定位 | 大小 | 解压后权重子目录 | SHA-256 |
+|---|---|---:|---|---|
+| `stage1_alite_muse30b_bf16.tar.gz` | **Stage 1 A-lite 必装前置**（池外微包热身） | 478.70 MB | `final_adapter/` | `fe1037bb665512eacf34e194bfe7a160823dcc9789fd4b1b8f926699c3013700` |
+| `stage2_rft_muse30b_bf16.tar.gz` | **Stage 2.5 RFT 进攻上限点**（`L1@1 68.56%`, `nDCG@10 64.65`） | 478.53 MB | `final_adapter/` | `b31a93e365eb680f8bba10820569aed5ed13f831345d29afa97b91d2a79f00bb` |
+| `stage4_dr_grpo_v2_muse30b_bf16.tar.gz` | **Stage 4 v2 Dr.GRPO 安全冠军**（`nDCG@10 64.67`, `反降率 4.89%`） | 478.52 MB | `final_dr_grpo_adapter/` | `d102fa87d25733cbacb0014c19c2a7d717fed53b4b9994c7c9bc4e6844106b4f` |
+
+### 两步加载说明（以 Stage 4 v2 Dr.GRPO 为例）
+
+1. **下载、校验并解压权重**：
+   ```bash
+   mkdir -p weights/stage1_alite weights/stage4_dr_grpo_v2
+   sha256sum stage1_alite_muse30b_bf16.tar.gz stage4_dr_grpo_v2_muse30b_bf16.tar.gz
+   tar -xzf stage1_alite_muse30b_bf16.tar.gz -C weights/stage1_alite
+   tar -xzf stage4_dr_grpo_v2_muse30b_bf16.tar.gz -C weights/stage4_dr_grpo_v2
+   ```
+2. **第 1 步：先将 Stage 1 无损合并进开源底座 `meta-models/Muse-Glimmer-1.5-30B`**（使用仓库脚本自动做合并前后 logits 等价校验）：
+   ```bash
+   python scripts/cloud/export_stage1_merged_base.py \
+     --config configs/post_train_h800_bf16.yaml \
+     --base-model meta-models/Muse-Glimmer-1.5-30B \
+     --stage1-adapter weights/stage1_alite/final_adapter \
+     --split-json artifacts/post_train_data/split.json \
+     --output-dir /models/Muse-stage1-merged --owner antigravity
+   ```
+3. **第 2 步：在合并后的 `Muse-stage1-merged` 上叠加终版动作适配器**（合并导出用于 vLLM 推理，或直接通过 `peft` 加载）：
+   ```bash
+   # 方式 A：使用仓库脚本无损合并为 vLLM BF16 推理目录（保留 Projector 权重；若换 Stage 2.5 RFT 则指向 weights/stage2_rft/final_adapter）
+   python scripts/cloud/export_vllm_merged.py \
+     --config configs/post_train_h800_bf16.yaml \
+     --base-model /models/Muse-stage1-merged \
+     --adapter weights/stage4_dr_grpo_v2/final_dr_grpo_adapter \
+     --output-dir /tmp/vllm_serve_merged --overwrite --owner antigravity
+   ```
+   ```python
+   # 方式 B：直接使用 transformers + peft 两步挂载（无需依赖本地数据切分）
+   import torch
+   from peft import PeftModel
+   from transformers import AutoModelForImageTextToText
+
+   base = AutoModelForImageTextToText.from_pretrained("meta-models/Muse-Glimmer-1.5-30B", torch_dtype=torch.bfloat16, device_map="auto")
+   stage1_merged = PeftModel.from_pretrained(base, "weights/stage1_alite/final_adapter").merge_and_unload()
+   model = PeftModel.from_pretrained(stage1_merged, "weights/stage4_dr_grpo_v2/final_dr_grpo_adapter")
+   ```
 
 ---
 
